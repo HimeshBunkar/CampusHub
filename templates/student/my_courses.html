@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses - CampusHub Student{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>📚</span> My Enrolled Courses</h1>
+    <p class="page-subtitle">Detailed view of your registered academic modules, faculty information, and office hours.</p>
+  </div>
+</div>
+
+<div class="course-grid">
+  {% for c in courses %}
+  <div class="course-card">
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <span class="course-badge">{{ c.course_code }} • {{ c.credits }} Credits</span>
+        <span class="badge {% if c.status == 'enrolled' %}badge-success{% elif c.status == 'completed' %}badge-info{% else %}badge-neutral{% endif %}">
+          {{ c.status }}
+        </span>
+      </div>
+      <h3 class="course-title">{{ c.course_title }}</h3>
+      <p class="course-desc">{{ c.description or 'Course syllabus and learning objectives.' }}</p>
+    </div>
+
+    <div>
+      <div style="background-color: var(--bg-main); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1rem; border: 1px solid var(--border-light);">
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Course Instructor</div>
+        {% if c.fac_fname %}
+          <div style="font-weight: 600; font-size: 0.875rem; margin-top: 0.15rem;">Prof. {{ c.fac_fname }} {{ c.fac_lname }}</div>
+          <div style="font-size: 0.775rem; color: var(--text-muted);">{{ c.designation or 'Instructor' }}</div>
+          <div style="font-size: 0.775rem; color: var(--primary); margin-top: 0.25rem;">
+            📧 {{ c.fac_email }} • 🏢 {{ c.office_room or 'Faculty Wing' }}
+          </div>
+        {% else %}
+          <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.25rem;">Faculty details pending assignment.</div>
+        {% endif %}
+      </div>
+
+      <div class="course-footer">
+        <div>
+          {% if c.letter_grade %}
+            Grade: <strong style="color: var(--success);">{{ c.letter_grade }} ({{ c.score }} pts)</strong>
+          {% else %}
+            Status: <span class="badge badge-neutral">In Progress</span>
+          {% endif %}
+        </div>
+        <a href="{{ url_for('student.my_grades') }}" class="btn btn-sm btn-secondary">Transcript Details</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state" style="grid-column: 1 / -1;">
+    <div class="empty-state-icon">📚</div>
+    <h3 class="empty-state-title">No Enrolled Courses</h3>
+    <p class="empty-state-text">You are not enrolled in any academic courses for this semester.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - CampusHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>🏛️</span> University Overview</h1>
+    <p class="page-subtitle">Real-time statistics, enrollment metrics, and system activity logs.</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('admin.announcements') }}" class="btn btn-secondary">
+      <span>📢</span> New Announcement
+    </a>
+    <a href="{{ url_for('admin.students') }}" class="btn btn-primary">
+      <span>➕</span> Manage Students
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Total Students</span>
+      <span class="kpi-value">{{ total_students }}</span>
+      <span class="kpi-sub">Active enrolled scholars</span>
+    </div>
+    <div class="kpi-icon indigo">👨‍🎓</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Total Faculty</span>
+      <span class="kpi-value">{{ total_faculty }}</span>
+      <span class="kpi-sub">Professors &amp; Instructors</span>
+    </div>
+    <div class="kpi-icon emerald">👨‍🏫</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Active Courses</span>
+      <span class="kpi-value">{{ total_courses }}</span>
+      <span class="kpi-sub">Curriculum offerings</span>
+    </div>
+    <div class="kpi-icon cyan">📚</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Total Enrollments</span>
+      <span class="kpi-value">{{ total_enrollments }}</span>
+      <span class="kpi-sub">Course registrations</span>
+    </div>
+    <div class="kpi-icon amber">📝</div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+  <!-- Department Breakdown Chart Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>📊</span> Department Distribution</h3>
+    </div>
+    <div class="card-body">
+      <div style="height: 260px; position: relative;">
+        <canvas id="deptChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Enrollments Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>⚡</span> Latest Course Registrations</h3>
+      <a href="{{ url_for('admin.enrollments') }}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Course</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for enr in recent_enrollments %}
+            <tr>
+              <td>
+                <div style="font-weight: 600;">{{ enr.student_fname }} {{ enr.student_lname }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ enr.student_id_number }}</div>
+              </td>
+              <td>
+                <span class="badge badge-info">{{ enr.course_code }}</span>
+                <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">{{ enr.course_title }}</span>
+              </td>
+              <td>
+                <span class="badge badge-success">{{ enr.status }}</span>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-muted);">
+                {{ enr.enrollment_date }}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted p-3">No recent enrollments.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- System Activities Log -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span>🛡️</span> Recent System Activities</h3>
+    <span class="badge badge-neutral">Audit Log</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Details</th>
+            <th>Triggered By</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in recent_activities %}
+          <tr>
+            <td>
+              <span class="badge badge-primary">{{ act.action }}</span>
+            </td>
+            <td style="font-weight: 500;">
+              {{ act.details }}
+            </td>
+            <td>
+              <span style="font-size: 0.8rem; color: var(--text-main);">{{ act.email or 'System' }}</span>
+              {% if act.role %}
+                <span class="badge badge-neutral" style="font-size: 0.685rem;">{{ act.role }}</span>
+              {% endif %}
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);">
+              {{ act.created_at }}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="text-center text-muted p-3">No activity logs recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('deptChart');
+    if (ctx) {
+      const depts = {{ dept_distribution | tojson }};
+      const labels = depts.map(d => d.department || 'General');
+      const data = depts.map(d => d.student_count);
+
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: ['#4F46E5', '#06B6D4', '#10B981', '#F59E0B', '#8B5CF6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+          },
+          cutout: '65%'
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

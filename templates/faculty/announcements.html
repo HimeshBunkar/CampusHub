@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Course Announcements - CampusHub Faculty{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>📢</span> Course Announcements</h1>
+    <p class="page-subtitle">Publish important notices, assignment deadlines, and syllabus updates to your enrolled students.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width: 800px;">
+  <div class="card-header">
+    <h3 class="card-title"><span>✍️</span> Compose Course Notice</h3>
+  </div>
+  <form method="POST" action="{{ url_for('faculty.announcements') }}">
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Select Course *</label>
+        <select name="course_id" class="form-control" required>
+          <option value="">-- Choose Course --</option>
+          {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.course_code }} - {{ c.course_title }}</option>
+          {% endfor %}
+        </select>
+        <small style="color: var(--text-muted); font-size: 0.75rem;">All students enrolled in this course will receive a direct notification.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Announcement Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Project Milestone 1 Deadline Extended" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notice Content / Instructions *</label>
+        <textarea name="message" class="form-control" rows="5" placeholder="Enter detailed guidelines, meeting links, or instructions..." required></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">
+        <span>🚀</span> Send Announcement to Enrolled Students
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

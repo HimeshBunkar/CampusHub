@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses &amp; Class Roster - CampusHub Faculty{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>📖</span> My Courses &amp; Class Roster</h1>
+    <p class="page-subtitle">View enrolled students, contact information, and academic progress for your assigned sections.</p>
+  </div>
+  {% if selected_course %}
+  <a href="{{ url_for('faculty.gradebook', course_id=selected_course.id) }}" class="btn btn-primary">
+    <span>⭐</span> Enter Grades for this Class
+  </a>
+  {% endif %}
+</div>
+
+<!-- Course Selector Toolbar -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="toolbar-row">
+    <form method="GET" action="{{ url_for('faculty.my_courses') }}" class="toolbar-filters">
+      <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Select Course:</label>
+      <select name="course_id" class="form-control" style="width: 320px;" onchange="this.form.submit()">
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course and selected_course.id == c.id %}selected{% endif %}>
+            {{ c.course_code }} - {{ c.course_title }} ({{ c.student_count }} students)
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+    {% if selected_course %}
+    <div>
+      <span class="badge badge-info">{{ selected_course.credits }} Academic Credits</span>
+      <span class="badge badge-neutral">{{ selected_course.semester }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if selected_course %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title"><span>👥</span> Student Roster: {{ selected_course.course_code }} - {{ selected_course.course_title }}</h3>
+      <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">{{ selected_course.description }}</p>
+    </div>
+    <span class="badge badge-primary">Total: {{ roster | length }} Student(s)</span>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table" id="mainDataTable">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>ID Number</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department &amp; Year</th>
+            <th>Current Grade</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in roster %}
+          <tr>
+            <td style="font-weight: 600;">{{ s.first_name }} {{ s.last_name }}</td>
+            <td><span class="badge badge-neutral">{{ s.student_id_number }}</span></td>
+            <td style="color: var(--text-muted);">{{ s.email }}</td>
+            <td>{{ s.phone or 'N/A' }}</td>
+            <td>{{ s.department }} (Yr {{ s.year_level }})</td>
+            <td>
+              {% if s.letter_grade %}
+                <span class="badge badge-success">{{ s.letter_grade }} ({{ s.score }} / {{ s.max_score }})</span>
+              {% else %}
+                <span class="badge badge-neutral">Not Graded</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <button class="btn btn-sm btn-secondary" onclick="openQuickGradeModal({{ s | tojson }})">
+                ⭐ Grade
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted p-4">No students currently enrolled in this course.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Grade Modal -->
+<div class="modal-backdrop" id="quickGradeModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Record Grade: <span id="qg_student_name"></span></h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('faculty.gradebook', course_id=selected_course.id) }}">
+      <input type="hidden" id="qg_enrollment_id" name="enrollment_id">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Score (Points) *</label>
+            <input type="number" step="0.5" id="qg_score" name="score" class="form-control" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Score *</label>
+            <input type="number" step="0.5" id="qg_max_score" name="max_score" class="form-control" value="100" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Assessment Category</label>
+            <select name="assessment_type" class="form-control">
+              <option value="Overall">Overall Course Grade</option>
+              <option value="Final">Final Examination</option>
+              <option value="Midterm">Midterm Examination</option>
+              <option value="Assignment">Major Assignment / Project</option>
+              <option value="Quiz">Quiz / Evaluation</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Letter Grade (Optional Auto-calc)</label>
+            <input type="text" id="qg_letter" name="letter_grade" class="form-control" placeholder="Auto-calculated if blank (e.g. A, B+)">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Instructor Feedback &amp; Comments</label>
+          <textarea name="feedback" id="qg_feedback" class="form-control" placeholder="Constructive feedback for student..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save &amp; Notify Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon">📚</div>
+  <h3 class="empty-state-title">No Courses Assigned</h3>
+  <p class="empty-state-text">You are not currently assigned as an instructor to any academic courses.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openQuickGradeModal(item) {
+  document.getElementById('qg_student_name').textContent = `${item.first_name} ${item.last_name}`;
+  document.getElementById('qg_enrollment_id').value = item.enrollment_id;
+  document.getElementById('qg_score').value = item.score !== null ? item.score : '';
+  document.getElementById('qg_max_score').value = item.max_score || 100;
+  document.getElementById('qg_letter').value = item.letter_grade || '';
+  document.getElementById('qg_feedback').value = item.feedback || '';
+
+  openModal('quickGradeModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Dashboard - CampusHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>👨‍🏫</span> Faculty Portal</h1>
+    <p class="page-subtitle">Welcome back, {{ session.get('user_name') }}! Manage your courses, rosters, and grade assignments.</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('faculty.announcements') }}" class="btn btn-secondary">
+      <span>📢</span> Post Course Notice
+    </a>
+    <a href="{{ url_for('faculty.gradebook') }}" class="btn btn-primary">
+      <span>⭐</span> Open Gradebook
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Assigned Courses</span>
+      <span class="kpi-value">{{ total_courses }}</span>
+      <span class="kpi-sub">Active teaching sections</span>
+    </div>
+    <div class="kpi-icon indigo">📚</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Enrolled Students</span>
+      <span class="kpi-value">{{ total_students }}</span>
+      <span class="kpi-sub">Under your instruction</span>
+    </div>
+    <div class="kpi-icon emerald">👨‍🎓</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Semester</span>
+      <span class="kpi-value" style="font-size: 1.35rem;">Fall 2026</span>
+      <span class="kpi-sub">Current term</span>
+    </div>
+    <div class="kpi-icon cyan">🗓️</div>
+  </div>
+</div>
+
+<!-- Assigned Courses Cards -->
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 700; color: #0F172A;">Your Active Teaching Modules</h2>
+    <a href="{{ url_for('faculty.my_courses') }}" class="btn btn-sm btn-secondary">Full Roster Details →</a>
+  </div>
+
+  <div class="course-grid">
+    {% for c in courses %}
+    <div class="course-card">
+      <div>
+        <span class="course-badge">{{ c.course_code }} • {{ c.credits }} Credits</span>
+        <h3 class="course-title">{{ c.course_title }}</h3>
+        <p class="course-desc">{{ c.description or 'Comprehensive syllabus covering theory and practical labs.' }}</p>
+      </div>
+      <div class="course-footer">
+        <div>
+          <strong>{{ c.student_count }}</strong> students enrolled
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <a href="{{ url_for('faculty.my_courses', course_id=c.id) }}" class="btn btn-sm btn-secondary">Roster</a>
+          <a href="{{ url_for('faculty.gradebook', course_id=c.id) }}" class="btn btn-sm btn-primary">Grade</a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+      <div class="empty-state-icon">📖</div>
+      <h3 class="empty-state-title">No Courses Assigned</h3>
+      <p class="empty-state-text">You currently have no courses assigned for this semester. Contact your administrator.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Grades Activity -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span>⭐</span> Recently Recorded Student Grades</h3>
+    <a href="{{ url_for('faculty.gradebook') }}" class="btn btn-sm btn-secondary">Open Gradebook</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>ID Number</th>
+            <th>Course</th>
+            <th>Assessment</th>
+            <th>Score</th>
+            <th>Letter Grade</th>
+            <th>Feedback</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in recent_grades %}
+          <tr>
+            <td style="font-weight: 600;">{{ g.first_name }} {{ g.last_name }}</td>
+            <td><span class="badge badge-neutral">{{ g.student_id_number }}</span></td>
+            <td><span class="badge badge-info">{{ g.course_code }}</span></td>
+            <td>{{ g.assessment_type }}</td>
+            <td><strong>{{ g.score }}</strong> / {{ g.max_score }}</td>
+            <td><span class="badge badge-success">{{ g.letter_grade }}</span></td>
+            <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 250px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+              {{ g.feedback or '-' }}
+            </td>
+            <td style="font-size: 0.75rem; color: var(--text-muted);">{{ g.updated_at }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted p-4">No grades submitted yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

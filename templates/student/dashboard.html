@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Student Overview - CampusHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>👋</span> Hello, {{ student.first_name }}!</h1>
+    <p class="page-subtitle">{{ student.department }} • Year {{ student.year_level }} • ID: <strong>{{ student.student_id_number }}</strong></p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('student.my_grades') }}" class="btn btn-primary">
+      <span>🏆</span> View Grades &amp; Transcript
+    </a>
+  </div>
+</div>
+
+<!-- Academic KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Cumulative GPA</span>
+      <span class="kpi-value" style="color: #4F46E5;">{{ gpa }} <span style="font-size: 1rem; color: var(--text-muted);">/ 4.0</span></span>
+      <span class="kpi-sub">{{ graded_courses_count }} courses evaluated</span>
+    </div>
+    <div class="kpi-icon indigo">🏆</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Enrolled Modules</span>
+      <span class="kpi-value">{{ courses | length }}</span>
+      <span class="kpi-sub">Fall 2026 term</span>
+    </div>
+    <div class="kpi-icon emerald">📚</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Earned Credits</span>
+      <span class="kpi-value">{{ total_credits }}</span>
+      <span class="kpi-sub">Graded credit hours</span>
+    </div>
+    <div class="kpi-icon cyan">🎓</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Standing</span>
+      <span class="kpi-value" style="font-size: 1.3rem; color: #10B981;">Good Standing</span>
+      <span class="kpi-sub">Dean's Honor eligible</span>
+    </div>
+    <div class="kpi-icon amber">⭐</div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+  <!-- Active Enrolled Courses -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>📖</span> My Current Courses</h3>
+      <a href="{{ url_for('student.my_courses') }}" class="btn btn-sm btn-secondary">All Courses →</a>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Instructor</th>
+              <th>Credits</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in courses %}
+            <tr>
+              <td>
+                <span class="badge badge-info">{{ c.course_code }}</span>
+                <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.2rem;">{{ c.course_title }}</div>
+              </td>
+              <td>
+                {% if c.fac_fname %}
+                  <div style="font-size: 0.825rem; font-weight: 500;">Prof. {{ c.fac_fname }} {{ c.fac_lname }}</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">{{ c.office_room or '' }}</div>
+                {% else %}
+                  <span class="text-muted" style="font-size: 0.8rem;">Staff</span>
+                {% endif %}
+              </td>
+              <td><strong>{{ c.credits }}</strong> cr</td>
+              <td>
+                {% if c.letter_grade %}
+                  <span class="badge badge-success">{{ c.letter_grade }}</span>
+                {% else %}
+                  <span class="badge badge-neutral">In Progress</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted p-4">No enrolled courses for this term.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Academic Notifications -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>🔔</span> Recent Notifications</h3>
+      <span class="badge badge-neutral">Inbox</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="notif-list">
+        {% for n in notifications %}
+        <div class="notif-item {% if not n.is_read %}unread{% endif %}" onclick="handleNotifClick({{ n.id }}, '{{ n.link_url }}')">
+          <div class="notif-item-icon {{ n.type }}">
+            {% if n.type == 'grade' %}★{% elif n.type == 'enrollment' %}📖{% elif n.type == 'announcement' %}📢{% else %}ℹ️{% endif %}
+          </div>
+          <div class="notif-item-content">
+            <div class="notif-item-title">{{ n.title }}</div>
+            <div class="notif-item-text">{{ n.message }}</div>
+            <div class="notif-item-time">{{ n.created_at }}</div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <p class="empty-state-text">No notifications received yet.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}System Announcements - CampusHub Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>📢</span> Broadcast &amp; Announcements</h1>
+    <p class="page-subtitle">Send campus-wide announcements and targeted notifications directly to user portals.</p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem;">
+  <!-- New Announcement Form -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>✍️</span> Compose Broadcast</h3>
+    </div>
+    <form method="POST" action="{{ url_for('admin.announcements') }}">
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Announcement Title *</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g. Campus Spring Registration Opened" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Target Audience *</label>
+            <select name="target_group" class="form-control">
+              <option value="all">Everyone (All Students, Faculty &amp; Staff)</option>
+              <option value="students">Students Only</option>
+              <option value="faculty">Faculty Members Only</option>
+              <option value="admins">System Administrators Only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notification Type *</label>
+            <select name="type" class="form-control">
+              <option value="announcement">Announcement (Standard)</option>
+              <option value="info">Information Update</option>
+              <option value="warning">Urgent / Important Notice</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Announcement Message *</label>
+          <textarea name="message" class="form-control" rows="4" placeholder="Type the full announcement message here..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>🚀</span> Dispatch Broadcast
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Recent Dispatches -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>📋</span> Sent Broadcast History</h3>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Title &amp; Message</th>
+              <th>Type</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in announcements %}
+            <tr>
+              <td>
+                <div style="font-weight: 600; color: #0F172A;">{{ a.title }}</div>
+                <div style="font-size: 0.775rem; color: var(--text-muted); line-height: 1.35; margin-top: 0.2rem;">
+                  {{ a.message }}
+                </div>
+              </td>
+              <td>
+                <span class="badge badge-warning">{{ a.type }}</span>
+              </td>
+              <td style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap;">
+                {{ a.created_at }}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="text-center text-muted p-4">No broadcast history yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

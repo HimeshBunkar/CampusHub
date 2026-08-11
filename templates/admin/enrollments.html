@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Enrollments - CampusHub Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>📝</span> Course Enrollments</h1>
+    <p class="page-subtitle">Register students into academic modules and manage course participation status.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openModal('addEnrollmentModal')">
+    <span>➕</span> Enroll Student in Course
+  </button>
+</div>
+
+<div class="card">
+  <!-- Toolbar -->
+  <div class="toolbar-row">
+    <form method="GET" action="{{ url_for('admin.enrollments') }}" class="toolbar-filters">
+      <select name="course_id" class="form-control" style="width: 280px;" onchange="this.form.submit()">
+        <option value="">All Courses (Showing All Enrollments)</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course == (c.id|string) %}selected{% endif %}>
+            {{ c.course_code }} - {{ c.course_title }}
+          </option>
+        {% endfor %}
+      </select>
+      {% if selected_course %}
+        <a href="{{ url_for('admin.enrollments') }}" class="btn btn-sm btn-secondary">Clear Filter</a>
+      {% endif %}
+    </form>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+      Total: <strong>{{ enrollments | length }}</strong> record(s)
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table" id="mainDataTable">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Student ID</th>
+            <th>Course</th>
+            <th>Enrollment Date</th>
+            <th>Current Grade</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for enr in enrollments %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">{{ enr.stu_fname }} {{ enr.stu_lname }}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">{{ enr.stu_dept }}</div>
+            </td>
+            <td>
+              <span class="badge badge-neutral">{{ enr.student_id_number }}</span>
+            </td>
+            <td>
+              <span class="badge badge-info">{{ enr.course_code }}</span>
+              <span style="font-weight: 500; font-size: 0.825rem; display: block;">{{ enr.course_title }}</span>
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);">
+              {{ enr.enrollment_date }}
+            </td>
+            <td>
+              {% if enr.letter_grade %}
+                <span class="badge badge-success">{{ enr.letter_grade }} ({{ enr.score }} pts)</span>
+              {% else %}
+                <span class="badge badge-neutral">Ungraded</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.update_enrollment_status', enrollment_id=enr.id) }}" style="display:inline;">
+                <select name="status" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; width: 110px;" onchange="this.form.submit()">
+                  <option value="enrolled" {% if enr.status == 'enrolled' %}selected{% endif %}>Enrolled</option>
+                  <option value="completed" {% if enr.status == 'completed' %}selected{% endif %}>Completed</option>
+                  <option value="dropped" {% if enr.status == 'dropped' %}selected{% endif %}>Dropped</option>
+                </select>
+              </form>
+            </td>
+            <td style="text-align: right;">
+              <form method="POST" action="{{ url_for('admin.delete_enrollment', enrollment_id=enr.id) }}" onsubmit="return confirm('Remove student from this course?');" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-danger" title="Unenroll">
+                  🗑️ Remove
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted p-4">No enrollment records found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Enrollment Modal -->
+<div class="modal-backdrop" id="addEnrollmentModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Enroll Student in Course</h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_enrollment') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Select Student *</label>
+          <select name="student_id" class="form-control" required>
+            <option value="">-- Choose Student --</option>
+            {% for s in students %}
+              <option value="{{ s.id }}">{{ s.first_name }} {{ s.last_name }} ({{ s.student_id_number }} - {{ s.department }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Select Academic Course *</label>
+          <select name="course_id" class="form-control" required>
+            <option value="">-- Choose Course --</option>
+            {% for c in courses %}
+              <option value="{{ c.id }}">{{ c.course_code }} - {{ c.course_title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Enrollment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

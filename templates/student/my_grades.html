@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Transcript &amp; Grades - CampusHub Student{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>🏆</span> Academic Grades &amp; Transcript</h1>
+    <p class="page-subtitle">Official semester evaluations, credit points, and professor feedback report.</p>
+  </div>
+  <button class="btn btn-secondary" onclick="window.print()">
+    <span>🖨️</span> Print Transcript
+  </button>
+</div>
+
+<!-- GPA Summary Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Cumulative GPA</span>
+      <span class="kpi-value" style="color: #4F46E5;">{{ gpa }} <span style="font-size: 1rem; color: var(--text-muted);">/ 4.0</span></span>
+      <span class="kpi-sub">Weighted academic average</span>
+    </div>
+    <div class="kpi-icon indigo">🎓</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Earned Credits</span>
+      <span class="kpi-value">{{ earned_credits }} <span style="font-size: 1rem; color: var(--text-muted);">/ {{ total_credits }}</span></span>
+      <span class="kpi-sub">Completed course credits</span>
+    </div>
+    <div class="kpi-icon emerald">📚</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <span class="kpi-label">Academic Status</span>
+      <span class="kpi-value" style="font-size: 1.35rem; color: #10B981;">Good Standing</span>
+      <span class="kpi-sub">Full matriculation</span>
+    </div>
+    <div class="kpi-icon cyan">✅</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span>📋</span> Semester Grade Report - Fall 2026</h3>
+    <span class="badge badge-info">Official Transcript Record</span>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Credits</th>
+            <th>Instructor</th>
+            <th>Assessment</th>
+            <th>Score</th>
+            <th>Letter Grade</th>
+            <th>Grade Points</th>
+            <th>Feedback &amp; Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in grades %}
+          <tr>
+            <td>
+              <span class="badge badge-info">{{ g.course_code }}</span>
+              <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.2rem;">{{ g.course_title }}</div>
+            </td>
+            <td><strong>{{ g.credits }}</strong> cr</td>
+            <td>
+              {% if g.fac_fname %}
+                Prof. {{ g.fac_fname }} {{ g.fac_lname }}
+              {% else %}
+                <span class="text-muted">Staff</span>
+              {% endif %}
+            </td>
+            <td>{{ g.assessment_type or 'Overall' }}</td>
+            <td>
+              {% if g.score is not none %}
+                <strong>{{ g.score }}</strong> / {{ g.max_score }}
+              {% else %}
+                <span class="badge badge-neutral">Pending</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if g.letter_grade %}
+                <span class="badge badge-success" style="font-size: 0.85rem; font-weight: 700;">{{ g.letter_grade }}</span>
+              {% else %}
+                <span class="badge badge-warning">In Progress</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if g.grade_points is not none %}
+                <strong>{{ g.grade_points }}</strong> / 4.0
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 250px;">
+              {{ g.feedback or 'No remarks provided.' }}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted p-4">No course grade records available.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Gradebook - CampusHub Faculty{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>⭐</span> Academic Gradebook</h1>
+    <p class="page-subtitle">Assign scores, calculate letter grades &amp; GPA points, and post feedback to students in real-time.</p>
+  </div>
+</div>
+
+<!-- Course Selector Toolbar -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="toolbar-row">
+    <form method="GET" action="{{ url_for('faculty.gradebook') }}" class="toolbar-filters">
+      <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Selected Course:</label>
+      <select name="course_id" class="form-control" style="width: 320px;" onchange="this.form.submit()">
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>
+            {{ c.course_code }} - {{ c.course_title }}
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+      Grading Scale: <strong>A (93+) • B (83+) • C (73+) • D (60+) • F (&lt;60)</strong>
+    </div>
+  </div>
+</div>
+
+{% if selected_course_id %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span>📋</span> Student Grade Records</h3>
+    <span class="badge badge-primary">{{ roster | length }} Enrolled Students</span>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table" id="mainDataTable">
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>ID Number</th>
+            <th>Department</th>
+            <th>Assessment Type</th>
+            <th>Score</th>
+            <th>Letter Grade</th>
+            <th>GPA Points</th>
+            <th>Instructor Feedback</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in roster %}
+          <tr>
+            <td style="font-weight: 600;">{{ r.first_name }} {{ r.last_name }}</td>
+            <td><span class="badge badge-neutral">{{ r.student_id_number }}</span></td>
+            <td>{{ r.department }}</td>
+            <td>{{ r.assessment_type or 'Overall' }}</td>
+            <td>
+              {% if r.score is not none %}
+                <strong>{{ r.score }}</strong> / {{ r.max_score }}
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.letter_grade %}
+                <span class="badge badge-success">{{ r.letter_grade }}</span>
+              {% else %}
+                <span class="badge badge-warning">Pending</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.grade_points is not none %}
+                <strong>{{ r.grade_points }}</strong> / 4.0
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 200px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+              {{ r.feedback or 'No comments entered.' }}
+            </td>
+            <td style="text-align: right;">
+              <button class="btn btn-sm btn-primary" onclick="openGradeModal({{ r | tojson }})">
+                ✏️ Grade / Edit
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="9" class="text-center text-muted p-4">No enrolled students in this course.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Grade Entry Modal -->
+<div class="modal-backdrop" id="gradeEntryModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Record Grade: <span id="m_student_name"></span></h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('faculty.gradebook', course_id=selected_course_id) }}">
+      <input type="hidden" id="m_enrollment_id" name="enrollment_id">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Obtained Score *</label>
+            <input type="number" step="0.5" id="m_score" name="score" class="form-control" min="0" max="100" required placeholder="e.g. 92.5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Score *</label>
+            <input type="number" step="0.5" id="m_max_score" name="max_score" class="form-control" value="100" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Assessment Type *</label>
+            <select id="m_assessment_type" name="assessment_type" class="form-control">
+              <option value="Overall">Overall Final Evaluation</option>
+              <option value="Final">Final Exam</option>
+              <option value="Midterm">Midterm Exam</option>
+              <option value="Assignment">Coursework / Projects</option>
+              <option value="Quiz">Quizzes &amp; Tests</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Custom Letter Grade (Optional)</label>
+            <input type="text" id="m_letter_grade" name="letter_grade" class="form-control" placeholder="Leave empty for auto-calc">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Instructor Feedback &amp; Review Remarks</label>
+          <textarea id="m_feedback" name="feedback" class="form-control" placeholder="Detailed feedback regarding performance..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Grade &amp; Post Notification</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon">⭐</div>
+  <h3 class="empty-state-title">No Courses Assigned</h3>
+  <p class="empty-state-text">You have no active courses to grade. Contact system administrator.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openGradeModal(record) {
+  document.getElementById('m_student_name').textContent = `${record.first_name} ${record.last_name}`;
+  document.getElementById('m_enrollment_id').value = record.enrollment_id;
+  document.getElementById('m_score').value = record.score !== null ? record.score : '';
+  document.getElementById('m_max_score').value = record.max_score || 100;
+  document.getElementById('m_assessment_type').value = record.assessment_type || 'Overall';
+  document.getElementById('m_letter_grade').value = record.letter_grade || '';
+  document.getElementById('m_feedback').value = record.feedback || '';
+
+  openModal('gradeEntryModal');
+}
+</script>
+{% endblock %}

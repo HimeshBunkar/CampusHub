@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students - CampusHub Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>👨‍🎓</span> Student Directory</h1>
+    <p class="page-subtitle">Manage scholar profiles, departmental assignments, and portal access.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openModal('addStudentModal')">
+    <span>➕</span> Register New Student
+  </button>
+</div>
+
+<div class="card">
+  <!-- Search & Filter Toolbar -->
+  <div class="toolbar-row">
+    <form method="GET" action="{{ url_for('admin.students') }}" class="toolbar-filters">
+      <div class="search-bar" style="width: 250px;">
+        <span>🔍</span>
+        <input type="text" name="search" placeholder="Search by name, ID, email..." value="{{ current_search }}">
+      </div>
+      <select name="department" class="form-control" style="width: 200px;" onchange="this.form.submit()">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if current_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      {% if current_search or current_dept %}
+        <a href="{{ url_for('admin.students') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+      {% endif %}
+    </form>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+      Total: <strong>{{ students | length }}</strong> student(s)
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table" id="mainDataTable">
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>ID Number</th>
+            <th>Department</th>
+            <th>Year</th>
+            <th>Email</th>
+            <th>Courses</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">{{ s.first_name }} {{ s.last_name }}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">{{ s.phone or 'No phone' }}</div>
+            </td>
+            <td>
+              <span class="badge badge-info">{{ s.student_id_number }}</span>
+            </td>
+            <td>{{ s.department }}</td>
+            <td>Year {{ s.year_level }}</td>
+            <td style="color: var(--text-muted);">{{ s.email }}</td>
+            <td>
+              <span class="badge badge-primary">{{ s.active_courses }} Enrolled</span>
+            </td>
+            <td>
+              {% if s.is_active %}
+                <span class="badge badge-success">Active</span>
+              {% else %}
+                <span class="badge badge-danger">Disabled</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <div class="action-buttons" style="justify-content: flex-end;">
+                <button class="btn btn-sm btn-secondary" onclick="openEditStudentModal({{ s | tojson }})">
+                  ✏️ Edit
+                </button>
+                <form method="POST" action="{{ url_for('admin.delete_student', student_id=s.id) }}" onsubmit="return confirm('Are you sure you want to remove {{ s.first_name }} {{ s.last_name }}? All enrollments and grades will be deleted.');" style="display:inline;">
+                  <button type="submit" class="btn btn-sm btn-danger">
+                    🗑️
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted p-4">No student records found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-backdrop" id="addStudentModal">
+  <div class="modal-card modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">Register New Student</h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_student') }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" name="first_name" class="form-control" required placeholder="e.g. Alex">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" name="last_name" class="form-control" required placeholder="e.g. Johnson">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Student ID Number *</label>
+            <input type="text" name="student_id_number" class="form-control" required placeholder="e.g. STU-2026-010">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Institutional Email *</label>
+            <input type="email" name="email" class="form-control" required placeholder="e.g. alex.j@campushub.com">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department *</label>
+            <input type="text" name="department" class="form-control" required placeholder="e.g. Computer Science">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year Level *</label>
+            <select name="year_level" class="form-control">
+              <option value="1">Year 1 (Freshman)</option>
+              <option value="2">Year 2 (Sophomore)</option>
+              <option value="3" selected>Year 3 (Junior)</option>
+              <option value="4">Year 4 (Senior)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Contact Phone</label>
+            <input type="text" name="phone" class="form-control" placeholder="+1-555-0199">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="date_of_birth" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Residential Address</label>
+          <input type="text" name="address" class="form-control" placeholder="Dormitory or Street Address">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Initial Password</label>
+          <input type="text" name="password" class="form-control" value="Student@123">
+          <small style="color: var(--text-muted); font-size: 0.75rem;">Default temporary password for new account.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Student Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal-backdrop" id="editStudentModal">
+  <div class="modal-card modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Student Profile</h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" id="editStudentForm">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" id="edit_first_name" name="first_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" id="edit_last_name" name="last_name" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department *</label>
+            <input type="text" id="edit_department" name="department" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year Level *</label>
+            <select id="edit_year_level" name="year_level" class="form-control">
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" id="edit_phone" name="phone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" id="edit_date_of_birth" name="date_of_birth" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input type="text" id="edit_address" name="address" class="form-control">
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <input type="checkbox" id="edit_is_active" name="is_active">
+            <span style="font-size: 0.875rem; font-weight: 600;">Account Active / Enabled</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditStudentModal(student) {
+  const form = document.getElementById('editStudentForm');
+  form.action = `/admin/students/edit/${student.id}`;
+  
+  document.getElementById('edit_first_name').value = student.first_name || '';
+  document.getElementById('edit_last_name').value = student.last_name || '';
+  document.getElementById('edit_department').value = student.department || '';
+  document.getElementById('edit_year_level').value = student.year_level || '1';
+  document.getElementById('edit_phone').value = student.phone || '';
+  document.getElementById('edit_date_of_birth').value = student.date_of_birth || '';
+  document.getElementById('edit_address').value = student.address || '';
+  document.getElementById('edit_is_active').checked = student.is_active == 1;
+
+  openModal('editStudentModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Login - CampusHub College Platform{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎓</div>
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: #0F172A;">Sign in to <span style="color: #4F46E5;">CampusHub</span></h1>
+      <p style="font-size: 0.875rem; color: #64748B; margin-top: 0.35rem;">Enter your university credentials to continue</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="email">Institutional Email</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="name@campushub.com" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+          <label class="form-label" for="password" style="margin-bottom: 0;">Password</label>
+        </div>
+        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-size: 0.95rem; margin-top: 0.5rem;">
+        Sign In to Portal →
+      </button>
+    </form>
+
+    <!-- Quick Demo Accounts Switcher -->
+    <div class="auth-demo-box">
+      <div style="font-size: 0.75rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; text-align: center;">
+        ⚡ Instant Demo Access
+      </div>
+      <p style="font-size: 0.75rem; color: #64748B; text-align: center; margin-top: 0.25rem;">
+        Click any role below to autofill credentials:
+      </p>
+      <div class="demo-btn-group">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="setDemoLogin('admin')">
+          🛡️ Admin
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="setDemoLogin('faculty')">
+          👨‍🏫 Faculty
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="setDemoLogin('student')">
+          👨‍🎓 Student
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

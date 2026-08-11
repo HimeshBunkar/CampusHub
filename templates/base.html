@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CampusHub - Modern College Management Platform{% endblock %}</title>
+  <meta name="description" content="CampusHub is a modern college management platform for students, faculty, and administrators.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Flash Toast Notifications -->
+  <div class="toast-container" id="toastContainer">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert-toast {{ category }}">
+            <span>{{ message }}</span>
+            <button class="toast-close" onclick="closeToast(this)">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  {% if session.get('user_id') %}
+  <div class="app-wrapper">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="brand-link">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">Campus<span>Hub</span></div>
+        </a>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- Admin Navigation -->
+        {% if session.get('user_role') == 'admin' %}
+        <div class="nav-section">
+          <div class="nav-section-title">Administration</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.path == url_for('admin.dashboard') %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin.students') }}" class="nav-link {% if 'admin/students' in request.path %}active{% endif %}">
+                <span class="nav-icon">👨‍🎓</span>
+                <span>Students</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin.faculty') }}" class="nav-link {% if 'admin/faculty' in request.path %}active{% endif %}">
+                <span class="nav-icon">👨‍🏫</span>
+                <span>Faculty</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin.courses') }}" class="nav-link {% if 'admin/courses' in request.path %}active{% endif %}">
+                <span class="nav-icon">📚</span>
+                <span>Courses</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin.enrollments') }}" class="nav-link {% if 'admin/enrollments' in request.path %}active{% endif %}">
+                <span class="nav-icon">📝</span>
+                <span>Enrollments</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin.announcements') }}" class="nav-link {% if 'admin/announcements' in request.path %}active{% endif %}">
+                <span class="nav-icon">📢</span>
+                <span>Announcements</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- Faculty Navigation -->
+        {% if session.get('user_role') == 'faculty' %}
+        <div class="nav-section">
+          <div class="nav-section-title">Faculty Portal</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('faculty.dashboard') }}" class="nav-link {% if request.path == url_for('faculty.dashboard') %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('faculty.my_courses') }}" class="nav-link {% if 'faculty/my-courses' in request.path %}active{% endif %}">
+                <span class="nav-icon">📖</span>
+                <span>My Courses &amp; Roster</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('faculty.gradebook') }}" class="nav-link {% if 'faculty/gradebook' in request.path %}active{% endif %}">
+                <span class="nav-icon">⭐</span>
+                <span>Gradebook</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('faculty.announcements') }}" class="nav-link {% if 'faculty/announcements' in request.path %}active{% endif %}">
+                <span class="nav-icon">📢</span>
+                <span>Course Notices</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- Student Navigation -->
+        {% if session.get('user_role') == 'student' %}
+        <div class="nav-section">
+          <div class="nav-section-title">Student Portal</div>
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('student.dashboard') }}" class="nav-link {% if request.path == url_for('student.dashboard') %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span>My Overview</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('student.my_courses') }}" class="nav-link {% if 'student/my-courses' in request.path %}active{% endif %}">
+                <span class="nav-icon">📚</span>
+                <span>Enrolled Courses</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('student.my_grades') }}" class="nav-link {% if 'student/my-grades' in request.path %}active{% endif %}">
+                <span class="nav-icon">🏆</span>
+                <span>Grades &amp; Transcript</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('student.profile') }}" class="nav-link {% if 'student/profile' in request.path %}active{% endif %}">
+                <span class="nav-icon">👤</span>
+                <span>Profile &amp; Security</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar Footer User Profile -->
+      <div class="sidebar-footer">
+        <div class="user-mini-profile">
+          <div class="user-avatar">
+            {{ (session.get('user_name', 'U')[0]) | upper }}
+          </div>
+          <div class="user-meta">
+            <span class="user-meta-name">{{ session.get('user_name', 'User') }}</span>
+            <span class="user-meta-role">{{ session.get('user_role', 'Member') }}</span>
+          </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn-icon" title="Logout">
+          🚪
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" id="mobileMenuToggle" aria-label="Toggle Sidebar">
+            ☰
+          </button>
+          <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" placeholder="Quick search..." id="globalFilterInput" data-table-search="mainDataTable">
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Notification Bell -->
+          <div class="notif-wrapper">
+            <button class="notif-btn" id="notifDropdownBtn" aria-label="Notifications">
+              <span>🔔</span>
+              {% if unread_notifications_count and unread_notifications_count > 0 %}
+                <span class="notif-badge" id="notifBadge">{{ unread_notifications_count }}</span>
+              {% else %}
+                <span class="notif-badge" id="notifBadge" style="display: none;">0</span>
+              {% endif %}
+            </button>
+
+            <!-- Dropdown Container -->
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-header">
+                <h4>Notifications</h4>
+                <button class="btn btn-sm btn-secondary" id="markAllReadBtn">Mark all read</button>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div class="p-3 text-center text-muted" style="font-size: 0.85rem;">Loading notifications...</div>
+              </div>
+              <div class="notif-footer">
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Real-time CampusHub Updates</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Role Pill -->
+          <div class="badge badge-primary">
+            {{ session.get('user_role', 'user') | upper }}
+          </div>
+
+          <!-- Logout Button -->
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm">
+            Logout
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="content-body">
+        {% block content %}
+          {% if error_title %}
+          <div class="empty-state">
+            <div class="empty-state-icon">⚠️</div>
+            <h2 class="empty-state-title">{{ error_title }}</h2>
+            <p class="empty-state-text">{{ error_message }}</p>
+            <a href="/" class="btn btn-primary">Return to CampusHub</a>
+          </div>
+          {% endif %}
+        {% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    <!-- Logged out views (e.g., login page) -->
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+
+  <!-- Core Javascript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

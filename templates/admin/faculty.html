@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Faculty - CampusHub Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>👨‍🏫</span> Faculty Directory</h1>
+    <p class="page-subtitle">Appoint faculty members, assign departments, and manage teaching staff.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openModal('addFacultyModal')">
+    <span>➕</span> Add New Faculty
+  </button>
+</div>
+
+<div class="card">
+  <!-- Toolbar -->
+  <div class="toolbar-row">
+    <form method="GET" action="{{ url_for('admin.faculty') }}" class="toolbar-filters">
+      <div class="search-bar" style="width: 250px;">
+        <span>🔍</span>
+        <input type="text" name="search" placeholder="Search faculty name, ID..." value="{{ current_search }}">
+      </div>
+      <select name="department" class="form-control" style="width: 200px;" onchange="this.form.submit()">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if current_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      {% if current_search or current_dept %}
+        <a href="{{ url_for('admin.faculty') }}" class="btn btn-sm btn-secondary">Clear Filters</a>
+      {% endif %}
+    </form>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+      Total: <strong>{{ faculty_members | length }}</strong> faculty member(s)
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="data-table" id="mainDataTable">
+        <thead>
+          <tr>
+            <th>Faculty Member</th>
+            <th>Employee ID</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Office Room</th>
+            <th>Assigned Courses</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in faculty_members %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">{{ f.first_name }} {{ f.last_name }}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">{{ f.email }}</div>
+            </td>
+            <td>
+              <span class="badge badge-info">{{ f.employee_id_number }}</span>
+            </td>
+            <td>{{ f.department }}</td>
+            <td style="font-weight: 500;">{{ f.designation }}</td>
+            <td>
+              <span class="badge badge-neutral">{{ f.office_room or 'N/A' }}</span>
+            </td>
+            <td>
+              <span class="badge badge-primary">{{ f.assigned_courses }} Courses</span>
+            </td>
+            <td>
+              {% if f.is_active %}
+                <span class="badge badge-success">Active</span>
+              {% else %}
+                <span class="badge badge-danger">Disabled</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <div class="action-buttons" style="justify-content: flex-end;">
+                <button class="btn btn-sm btn-secondary" onclick="openEditFacultyModal({{ f | tojson }})">
+                  ✏️ Edit
+                </button>
+                <form method="POST" action="{{ url_for('admin.delete_faculty', fac_id=f.id) }}" onsubmit="return confirm('Are you sure you want to remove {{ f.first_name }} {{ f.last_name }}?');" style="display:inline;">
+                  <button type="submit" class="btn btn-sm btn-danger">
+                    🗑️
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted p-4">No faculty members found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Faculty Modal -->
+<div class="modal-backdrop" id="addFacultyModal">
+  <div class="modal-card modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">Appoint New Faculty Member</h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.add_faculty') }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" name="first_name" class="form-control" required placeholder="e.g. Alan">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" name="last_name" class="form-control" required placeholder="e.g. Turing">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Employee ID *</label>
+            <input type="text" name="employee_id_number" class="form-control" required placeholder="e.g. FAC-1004">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Institutional Email *</label>
+            <input type="email" name="email" class="form-control" required placeholder="e.g. alan.turing@campushub.com">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department *</label>
+            <input type="text" name="department" class="form-control" required placeholder="e.g. Computer Science">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Academic Designation *</label>
+            <input type="text" name="designation" class="form-control" required placeholder="e.g. Associate Professor">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Contact Phone</label>
+            <input type="text" name="phone" class="form-control" placeholder="+1-555-0105">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Office Room</label>
+            <input type="text" name="office_room" class="form-control" placeholder="e.g. Room CS-402">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Initial Password</label>
+          <input type="text" name="password" class="form-control" value="Faculty@123">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Faculty Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Faculty Modal -->
+<div class="modal-backdrop" id="editFacultyModal">
+  <div class="modal-card modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Faculty Member</h3>
+      <button class="toast-close" data-modal-close>&times;</button>
+    </div>
+    <form method="POST" id="editFacultyForm">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" id="edit_fac_first_name" name="first_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" id="edit_fac_last_name" name="last_name" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department *</label>
+            <input type="text" id="edit_fac_department" name="department" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Designation *</label>
+            <input type="text" id="edit_fac_designation" name="designation" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" id="edit_fac_phone" name="phone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Office Room</label>
+            <input type="text" id="edit_fac_office_room" name="office_room" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <input type="checkbox" id="edit_fac_is_active" name="is_active">
+            <span style="font-size: 0.875rem; font-weight: 600;">Account Active / Enabled</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditFacultyModal(faculty) {
+  const form = document.getElementById('editFacultyForm');
+  form.action = `/admin/faculty/edit/${faculty.id}`;
+  
+  document.getElementById('edit_fac_first_name').value = faculty.first_name || '';
+  document.getElementById('edit_fac_last_name').value = faculty.last_name || '';
+  document.getElementById('edit_fac_department').value = faculty.department || '';
+  document.getElementById('edit_fac_designation').value = faculty.designation || '';
+  document.getElementById('edit_fac_phone').value = faculty.phone || '';
+  document.getElementById('edit_fac_office_room').value = faculty.office_room || '';
+  document.getElementById('edit_fac_is_active').checked = faculty.is_active == 1;
+
+  openModal('editFacultyModal');
+}
+</script>
+{% endblock %}

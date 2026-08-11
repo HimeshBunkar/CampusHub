@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Student Profile &amp; Security - CampusHub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><span>👤</span> Student Profile &amp; Account Settings</h1>
+    <p class="page-subtitle">Manage personal academic records, contact preferences, and account security.</p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem;">
+  <!-- Profile Summary Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>🎓</span> Academic Profile Details</h3>
+    </div>
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-light);">
+        <div class="user-avatar" style="width: 64px; height: 64px; font-size: 1.5rem;">
+          {{ student.first_name[0] | upper }}
+        </div>
+        <div>
+          <h2 style="font-size: 1.25rem; font-weight: 700; color: #0F172A;">{{ student.first_name }} {{ student.last_name }}</h2>
+          <span class="badge badge-info">{{ student.student_id_number }}</span>
+          <span class="badge badge-primary">{{ student.department }}</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.875rem;">
+        <div>
+          <strong style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Institutional Email</strong>
+          <span style="font-weight: 600;">{{ student.email }}</span>
+        </div>
+        <div>
+          <strong style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Class Level</strong>
+          <span style="font-weight: 600;">Year {{ student.year_level }} Undergraduate</span>
+        </div>
+        <div>
+          <strong style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Date of Birth</strong>
+          <span style="font-weight: 600;">{{ student.date_of_birth or 'Not Specified' }}</span>
+        </div>
+        <div>
+          <strong style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Account Created</strong>
+          <span style="font-weight: 600;">{{ student.account_created }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Update Form -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><span>📞</span> Contact Information</h3>
+    </div>
+    <form method="POST" action="{{ url_for('student.profile') }}">
+      <input type="hidden" name="action" value="update_contact">
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="text" name="phone" class="form-control" value="{{ student.phone or '' }}" placeholder="+1-555-0199">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Residential / Campus Address</label>
+          <textarea name="address" class="form-control" rows="3" placeholder="Enter full address...">{{ student.address or '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          Save Contact Updates
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Security / Password Change Form -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <div class="card-header">
+      <h3 class="card-title"><span>🔒</span> Change Account Password</h3>
+    </div>
+    <form method="POST" action="{{ url_for('student.profile') }}">
+      <input type="hidden" name="action" value="change_password">
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Current Password *</label>
+            <input type="password" name="current_password" class="form-control" required placeholder="••••••••••••">
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password (Min 6 chars) *</label>
+            <input type="password" name="new_password" class="form-control" required minlength="6" placeholder="••••••••••••">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password *</label>
+            <input type="password" name="confirm_password" class="form-control" required minlength="6" placeholder="••••••••••••">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-secondary">
+          Update Login Password
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
